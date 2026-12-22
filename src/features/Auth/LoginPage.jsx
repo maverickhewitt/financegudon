@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { supabase } from "../../lib/supabaseClient";
+import { authRepository } from "../../repositories";
 import { Input } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
 
@@ -14,12 +14,9 @@ export const LoginPage = () => {
     setErrorMesej("");
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password: password,
-    });
-
-    if (error) {
+    try {
+      await authRepository.logMasuk(email.trim(), password);
+    } catch (error) {
       if (error.message.includes("Invalid login credentials")) {
         setErrorMesej("E-mel atau kata laluan salah! Sila semak semula.");
       } else {

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "../lib/supabaseClient";
+import { tabungRepository } from "../repositories";
 
 export const useTabung = () => {
   const [tabungList, setTabungList] = useState([]);
@@ -12,25 +12,10 @@ export const useTabung = () => {
       setLoading(true);
       setError(null);
 
-      const { data: list, error: listError } = await supabase
-        .from("tabung")
-        .select("*")
-        .order("nama", { ascending: true });
+      setTabungList(await tabungRepository.senarai());
 
-      if (listError) throw listError;
-      setTabungList(list);
-
-      const { data: baki, error: bakiError } = await supabase
-        .from("v_baki_tabung")
-        .select("*");
-
-      if (bakiError) throw bakiError;
-
-      const { data: txs, error: txsError } = await supabase
-        .from("buku_tunai")
-        .select("tabung_id, jenis, kaedah, jumlah");
-
-      if (txsError) throw txsError;
+      const baki = await tabungRepository.senaraiBaki();
+      const txs = await tabungRepository.senaraiAliran();
 
       const bakiDikira = baki.map((item) => {
         let tunaiMasuk = 0;
@@ -72,13 +57,7 @@ export const useTabung = () => {
 
   const addTabung = async (namaTabung, keteranganTabung) => {
     try {
-      const { error: insertError } = await supabase
-        .from("tabung")
-        .insert([
-          { nama: namaTabung.trim(), penerangan: keteranganTabung.trim() },
-        ]);
-
-      if (insertError) throw insertError;
+      await tabungRepository.tambah(namaTabung, keteranganTabung);
       await fetchTabungData();
       return { success: true };
     } catch (err) {
@@ -88,15 +67,7 @@ export const useTabung = () => {
 
   const updateTabung = async (id, namaTabung, keteranganTabung) => {
     try {
-      const { error: updateError } = await supabase
-        .from("tabung")
-        .update({
-          nama: namaTabung.trim(),
-          penerangan: keteranganTabung.trim(),
-        })
-        .eq("id", id);
-
-      if (updateError) throw updateError;
+      await tabungRepository.kemaskini(id, namaTabung, keteranganTabung);
       await fetchTabungData();
       return { success: true };
     } catch (err) {
@@ -107,12 +78,7 @@ export const useTabung = () => {
 
   const deleteTabung = async (id) => {
     try {
-      const { error: deleteError } = await supabase
-        .from("tabung")
-        .delete()
-        .eq("id", id);
-
-      if (deleteError) throw deleteError;
+      await tabungRepository.padam(id);
       await fetchTabungData();
       return { success: true };
     } catch (err) {

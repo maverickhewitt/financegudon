@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
-import { supabase } from "../lib/supabaseClient";
+import { useState } from "react";
+import { laporanRepository } from "../repositories";
 
-export const useLaporan = (tahunAwal, bulanAwal) => {
+export const useLaporan = () => {
   const [dataLaporan, setDataLaporan] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -11,21 +11,8 @@ export const useLaporan = (tahunAwal, bulanAwal) => {
       setLoading(true);
       setError(null);
 
-      // Ambil laporan berkala daripada View yang dikira secara automatik di Supabase
-      let query = supabase
-        .from("v_laporan_berkala")
-        .select("*")
-        .eq("tahun", parseInt(tahun));
-
-      // Jika bulan dipilih (bukan kesemua tahunan)
-      if (bulan && bulan !== "semua") {
-        query = query.eq("bulan", parseInt(bulan));
-      }
-
-      const { data, error: fetchError } = await query;
-
-      if (fetchError) throw fetchError;
-      setDataLaporan(data || []);
+      // Paparan ini dikira secara automatik di Supabase
+      setDataLaporan(await laporanRepository.senarai(tahun, bulan));
     } catch (err) {
       console.error("Ralat menjana laporan:", err.message);
       setError(err.message);
