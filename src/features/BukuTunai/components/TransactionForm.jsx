@@ -4,6 +4,11 @@ import { Button } from "../../../components/ui/Button";
 import { compressReceipt } from "../../../utils/compressor";
 import { supabase } from "../../../lib/supabaseClient";
 import { formatRM } from "../../../utils/formatters";
+import {
+  binaRekodTransaksi,
+  kiraBakiTersedia,
+  kiraPecahan,
+} from "../../../utils/pecahanBayaran";
 
 export const TransactionForm = ({
   tabungList = [],
@@ -22,8 +27,6 @@ export const TransactionForm = ({
   const [rujukanBank, setRujukanBank] = useState("");
 
   const [tabungBantuanId, setTabungBantuanId] = useState("");
-  const [jumlahTabungUtama, setJumlahTabungUtama] = useState(0);
-  const [jumlahTabungBantuan, setJumlahTabungBantuan] = useState(0);
 
   const [selectedFile, setSelectedFile] = useState(null);
   const [filePreview, setFilePreview] = useState("");
@@ -34,23 +37,26 @@ export const TransactionForm = ({
     (t) => t.tabung_id === tabungId || t.id === tabungId,
   );
 
-  const bakiTersedia = tabungTerpilih
-    ? kaedah === "cash"
-      ? Number(tabungTerpilih.baki_tunai || 0)
-      : Number(tabungTerpilih.baki_bank || 0)
-    : 0;
-
-  const memerlukanBantuan = jenis === "keluar" && Number(jumlah) > bakiTersedia;
+  const pecahan = kiraPecahan({
+    jenis,
+    jumlah,
+    bakiTersedia: kiraBakiTersedia({ tabung: tabungTerpilih, kaedah, editData }),
+  });
+  const {
+    memerlukanBantuan,
+    utama: jumlahTabungUtama,
+    bantuan: jumlahTabungBantuan,
+  } = pecahan;
 
   const tabungBantuanTerpilih = tabungList.find(
     (t) => t.tabung_id === tabungBantuanId || t.id === tabungBantuanId,
   );
 
-  const bakiBantuanTersedia = tabungBantuanTerpilih
-    ? kaedah === "cash"
-      ? Number(tabungBantuanTerpilih.baki_tunai || 0)
-      : Number(tabungBantuanTerpilih.baki_bank || 0)
-    : 0;
+  const bakiBantuanTersedia = kiraBakiTersedia({
+    tabung: tabungBantuanTerpilih,
+    kaedah,
+    editData,
+  });
 
   useEffect(() => {
     if (editData) {
@@ -68,20 +74,6 @@ export const TransactionForm = ({
       }
     }
   }, [editData]);
-
-  useEffect(() => {
-    if (memerlukanBantuan) {
-      const nilaiJumlah = Number(jumlah) || 0;
-      setJumlahTabungUtama(bakiTersedia > 0 ? bakiTersedia : 0);
-      setJumlahTabungBantuan(
-        bakiTersedia > 0 ? nilaiJumlah - bakiTersedia : nilaiJumlah,
-      );
-    } else {
-      setJumlahTabungUtama(Number(jumlah) || 0);
-      setJumlahTabungBantuan(0);
-      setTabungBantuanId("");
-    }
-  }, [jumlah, bakiTersedia, memerlukanBantuan]);
 
   const kendaliFailChange = async (e) => {
     const file = e.target.files[0];
@@ -110,7 +102,14 @@ export const TransactionForm = ({
     }
 
     if (memerlukanBantuan) {
-      if (!tabungBantuanId) {
+      // Satu rekod sedia ada tidak boleh menjadi dua rekod semasa kemaskini.
+      if (editData) {
+        setErrorBorang(
+          `Jumlah melebihi baki tabung sebanyak ${formatRM(jumlahTabungBantuan)}. Untuk guna tabung bantuan, padam rekod ini dan cipta bayaran baru.`,
+        );
+        return;
+      }
+      if (!tabungBantuanId || tabungBantuanId === tabungId) {
         setErrorBorang(
           "Sila pilih tabung bantuan untuk menampung kurangan dana.",
         );
@@ -146,49 +145,23 @@ export const TransactionForm = ({
           ? "Terimaan Am"
           : "Bayaran Am";
 
-      let hasil = { success: true };
-
-      if (jumlahTabungUtama > 0) {
-        const payload = {
-          tabung_id: tabungId,
+      const rekod = binaRekodTransaksi({
+        asas: {
           tarikh,
           jenis,
           kaedah,
-          jumlah: parseFloat(jumlahTabungUtama),
-          keterangan: memerlukanBantuan
-            ? `${finalKeterangan} (Pecahan Bahagian 1)`
-            : finalKeterangan,
+          keterangan: finalKeterangan,
           no_dokumen: noDokumen.trim() || "-",
           pemohon: jenis === "keluar" ? pemohon.trim() || "-" : "",
           rujukan_bank: kaedah === "bank" ? rujukanBank.trim() || "-" : "",
           url_resit: urlResit,
-        };
-        hasil = await onSave(payload);
-      }
+        },
+        tabungId,
+        tabungBantuanId,
+        pecahan,
+      });
 
-      if (hasil.success && memerlukanBantuan && jumlahTabungBantuan > 0) {
-        const payloadBantuan = {
-          tabung_id: tabungBantuanId,
-          tarikh,
-          jenis,
-          kaedah,
-          jumlah: parseFloat(jumlahTabungBantuan),
-          keterangan:
-            jumlahTabungUtama > 0
-              ? `${finalKeterangan} (Suntikan Bantuan Berkembar)`
-              : finalKeterangan,
-          no_dokumen: noDokumen.trim() || "-",
-          pemohon: pemohon.trim() || "-",
-          rujukan_bank: kaedah === "bank" ? rujukanBank.trim() || "-" : "",
-          url_resit: urlResit,
-        };
-
-        const hasilBantuan = await onSave(payloadBantuan);
-        if (!jumlahTabungUtama > 0) {
-          hasil = hasilBantuan;
-        }
-      }
-
+      const hasil = await onSave(rekod);
       if (!hasil.success) {
         setErrorBorang(hasil.error || "Gagal menyimpan rekod.");
       }
@@ -357,7 +330,7 @@ export const TransactionForm = ({
         />
       </div>
 
-      {memerlukanBantuan && (
+      {memerlukanBantuan && !editData && (
         <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl flex flex-col gap-3">
           <div className="text-xs font-bold text-amber-900 leading-relaxed">
             Jumlah pengeluaran melebihi baki yang ada dalam tabung utama. Sila

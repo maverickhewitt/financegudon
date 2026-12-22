@@ -44,11 +44,12 @@ export const useBukuTunai = () => {
     }
   };
 
-  const addTransaction = async (transactionData) => {
+  // Semua rekod dihantar dalam satu INSERT: sama ada semua disimpan atau tiada.
+  const addTransactions = async (senaraiRekod) => {
     try {
       const { error: insertError } = await supabase
         .from("buku_tunai")
-        .insert([transactionData]);
+        .insert(senaraiRekod);
 
       if (insertError) throw insertError;
 
@@ -136,7 +137,7 @@ export const useBukuTunai = () => {
     transactions,
     loading,
     error,
-    addTransaction,
+    addTransactions,
     updateTransaction,
     deleteTransaction, // Ekspot fungsi baru
     verifyTransactionBendahari,
