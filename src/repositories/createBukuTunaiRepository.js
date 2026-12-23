@@ -27,8 +27,8 @@ export const createBukuTunaiRepository = (client) => ({
     return data || [];
   },
 
-  async tambah(rekod) {
-    const { error } = await client.from("buku_tunai").insert([rekod]);
+  async tambah(senaraiRekod) {
+    const { error } = await client.from("buku_tunai").insert(senaraiRekod);
     if (error) throw error;
   },
 

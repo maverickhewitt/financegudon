@@ -19,10 +19,10 @@ export const useBukuTunai = () => {
       setLoading(false);
     }
   };
-
-  const addTransaction = async (transactionData) => {
+  // Semua rekod dihantar dalam satu INSERT: sama ada semua disimpan atau tiada.
+  const addTransactions = async (senaraiRekod) => {
     try {
-      await bukuTunaiRepository.tambah(transactionData);
+      await bukuTunaiRepository.tambah(senaraiRekod);
 
       await fetchTransactions();
       return { success: true };
@@ -88,7 +88,7 @@ export const useBukuTunai = () => {
     transactions,
     loading,
     error,
-    addTransaction,
+    addTransactions,
     updateTransaction,
     deleteTransaction, // Ekspot fungsi baru
     verifyTransactionBendahari,

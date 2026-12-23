@@ -11,7 +11,7 @@ export const BukuTunaiPage = () => {
     transactions,
     loading,
     error,
-    addTransaction,
+    addTransactions,
     updateTransaction,
     deleteTransaction,
     verifyTransactionBendahari,
@@ -53,12 +53,12 @@ export const BukuTunaiPage = () => {
     setModalPadamBuka(true);
   };
 
-  const simpanTransaksiBaru = async (dataForm) => {
+  const simpanTransaksiBaru = async (rekod) => {
     let hasil;
     if (editData?.id) {
-      hasil = await updateTransaction(editData.id, dataForm);
+      hasil = await updateTransaction(editData.id, rekod[0]);
     } else {
-      hasil = await addTransaction(dataForm);
+      hasil = await addTransactions(rekod);
     }
 
     if (hasil.success) {
