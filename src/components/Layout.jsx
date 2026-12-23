@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
-// Adjust this import path to point to your Supabase client configuration file
-import { supabase } from "../lib/supabaseClient";
+import { tetapanRepository } from "../repositories";
 
 export const Layout = ({ children, currentTab, setCurrentTab }) => {
   const [isDemoMode, setIsDemoMode] = useState(false);
@@ -10,15 +9,7 @@ export const Layout = ({ children, currentTab, setCurrentTab }) => {
     // 1. Fetch the initial state when the layout mounts
     const fetchDemoStatus = async () => {
       try {
-        const { data, error } = await supabase
-          .from("app_settings")
-          .select("value")
-          .eq("key", "is_demo_mode")
-          .single();
-
-        if (data) {
-          setIsDemoMode(data.value);
-        }
+        setIsDemoMode(await tetapanRepository.modDemo());
       } catch (err) {
         console.error("Error fetching demo status:", err);
       } finally {
@@ -29,28 +20,7 @@ export const Layout = ({ children, currentTab, setCurrentTab }) => {
     fetchDemoStatus();
 
     // 2. Subscribe to real-time changes so it toggles instantly during live views
-    const settingsChannel = supabase
-      .channel("public:app_settings")
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "app_settings",
-          filter: "key=eq.is_demo_mode",
-        },
-        (payload) => {
-          if (payload.new) {
-            setIsDemoMode(payload.new.value);
-          }
-        },
-      )
-      .subscribe();
-
-    // Cleanup subscription on unmount
-    return () => {
-      supabase.removeChannel(settingsChannel);
-    };
+    return tetapanRepository.pantauModDemo(setIsDemoMode);
   }, []);
 
   const menuItems = [
