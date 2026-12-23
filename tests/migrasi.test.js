@@ -41,13 +41,20 @@ test("v1 -> v2 mengekalkan data dan baki sedia ada", async () => {
 
 test("INSERT, UPDATE dan DELETE dicatat bersama pelaku", async () => {
   const db = await pangkalanV2();
+  await db.query("delete from buku_tunai");
+  await db.query("delete from jejak_audit");
+  await db.query(`
+    insert into buku_tunai (tabung_id, tarikh, jenis, jumlah)
+    values ('${TABUNG}', '2026-06-02', 'masuk', 500)`);
   await db.query("update buku_tunai set jumlah = 450");
   await db.query("delete from buku_tunai");
   const { rows } = await db.query("select * from jejak_audit order by id");
-  assert.deepEqual(rows.map((r) => r.tindakan), ["UPDATE", "DELETE"]);
-  assert.equal(rows[0].data_lama.jumlah, 500);
-  assert.equal(rows[0].data_baru.jumlah, 450);
-  assert.equal(rows[1].oleh, "bendahari@contoh.test");
+  assert.deepEqual(rows.map((r) => r.tindakan), ["INSERT", "UPDATE", "DELETE"]);
+  assert.equal(rows[0].data_lama, null);
+  assert.equal(rows[0].data_baru.jumlah, 500);
+  assert.equal(rows[1].data_lama.jumlah, 500);
+  assert.equal(rows[1].data_baru.jumlah, 450);
+  assert.equal(rows[2].oleh, "bendahari@contoh.test");
 });
 
 test("rekod yang disahkan tidak boleh diubah atau dipadam", async () => {
