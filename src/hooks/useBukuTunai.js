@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "../lib/supabaseClient";
+import { bukuTunaiRepository } from "../repositories";
 
 export const useBukuTunai = () => {
   const [transactions, setTransactions] = useState([]);
@@ -11,31 +11,7 @@ export const useBukuTunai = () => {
       setLoading(true);
       setError(null);
 
-      const { data, error: fetchError } = await supabase
-        .from("buku_tunai")
-        .select(
-          `
-          id,
-          tarikh,
-          jenis,
-          jumlah,
-          keterangan,
-          tabung_id,
-          url_resit, 
-          no_dokumen,
-          kaedah,
-          rujukan_bank,
-          pemohon,
-          disemak_bendahari,
-          disahkan_pengerusi,
-          tabung ( nama )
-        `,
-        )
-        .order("tarikh", { ascending: false })
-        .order("dibuat_pada", { ascending: false });
-
-      if (fetchError) throw fetchError;
-      setTransactions(data || []);
+      setTransactions(await bukuTunaiRepository.senarai());
     } catch (err) {
       console.error("Ralat ambil Buku Tunai:", err.message);
       setError(err.message);
@@ -43,15 +19,10 @@ export const useBukuTunai = () => {
       setLoading(false);
     }
   };
-
   // Semua rekod dihantar dalam satu INSERT: sama ada semua disimpan atau tiada.
   const addTransactions = async (senaraiRekod) => {
     try {
-      const { error: insertError } = await supabase
-        .from("buku_tunai")
-        .insert(senaraiRekod);
-
-      if (insertError) throw insertError;
+      await bukuTunaiRepository.tambah(senaraiRekod);
 
       await fetchTransactions();
       return { success: true };
@@ -62,12 +33,7 @@ export const useBukuTunai = () => {
 
   const updateTransaction = async (id, updatedData) => {
     try {
-      const { error: updateError } = await supabase
-        .from("buku_tunai")
-        .update(updatedData)
-        .eq("id", id);
-
-      if (updateError) throw updateError;
+      await bukuTunaiRepository.kemaskini(id, updatedData);
 
       await fetchTransactions();
       return { success: true };
@@ -80,12 +46,7 @@ export const useBukuTunai = () => {
   // 🔥 FUNGSI BARU: Padam Transaksi
   const deleteTransaction = async (id) => {
     try {
-      const { error: deleteError } = await supabase
-        .from("buku_tunai")
-        .delete()
-        .eq("id", id);
-
-      if (deleteError) throw deleteError;
+      await bukuTunaiRepository.padam(id);
 
       await fetchTransactions();
       return { success: true };
@@ -97,12 +58,7 @@ export const useBukuTunai = () => {
 
   const verifyTransactionBendahari = async (id, status = true) => {
     try {
-      const { error: verifyError } = await supabase
-        .from("buku_tunai")
-        .update({ disemak_bendahari: status })
-        .eq("id", id);
-
-      if (verifyError) throw verifyError;
+      await bukuTunaiRepository.kemaskini(id, { disemak_bendahari: status });
 
       await fetchTransactions();
       return { success: true };
@@ -114,12 +70,7 @@ export const useBukuTunai = () => {
 
   const verifyTransactionPengerusi = async (id, status = true) => {
     try {
-      const { error: approvalError } = await supabase
-        .from("buku_tunai")
-        .update({ disahkan_pengerusi: status })
-        .eq("id", id);
-
-      if (approvalError) throw approvalError;
+      await bukuTunaiRepository.kemaskini(id, { disahkan_pengerusi: status });
 
       await fetchTransactions();
       return { success: true };

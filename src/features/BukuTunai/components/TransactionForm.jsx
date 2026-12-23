@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Input } from "../../../components/ui/Input";
 import { Button } from "../../../components/ui/Button";
 import { compressReceipt } from "../../../utils/compressor";
-import { supabase } from "../../../lib/supabaseClient";
+import { resitRepository } from "../../../repositories";
 import { formatRM } from "../../../utils/formatters";
 import {
   binaRekodTransaksi,
@@ -128,15 +128,7 @@ export const TransactionForm = ({
 
     try {
       if (selectedFile) {
-        const fileExt = selectedFile.name.split(".").pop();
-        const pathFail = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage
-          .from("resit")
-          .upload(pathFail, selectedFile);
-
-        if (uploadError) throw uploadError;
-        const { data } = supabase.storage.from("resit").getPublicUrl(pathFail);
-        urlResit = data.publicUrl;
+        urlResit = await resitRepository.muatNaik(selectedFile);
       }
 
       const finalKeterangan = keterangan.trim()

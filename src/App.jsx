@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { supabase } from "./lib/supabaseClient";
+import { authRepository } from "./repositories";
 import { Layout } from "./components/Layout";
 import { LoginPage } from "./features/Auth/LoginPage";
 import { DashboardPage } from "./features/Dashboard/DashboardPage";
@@ -13,22 +13,16 @@ function App() {
   const [currentTab, setCurrentTab] = useState("dashboard");
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    authRepository.sesiSemasa().then((session) => {
       setSession(session);
       setCheckingAuth(false);
     });
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-
-    return () => subscription.unsubscribe();
+    return authRepository.pantauSesi(setSession);
   }, []);
 
   const kendaliLogKeluar = async () => {
-    await supabase.auth.signOut();
+    await authRepository.logKeluar();
     setCurrentTab("dashboard");
   };
 
