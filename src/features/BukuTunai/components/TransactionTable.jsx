@@ -92,6 +92,7 @@ export const TransactionTable = ({
   transactions = [],
   onEdit,
   onDelete,
+  onSejarah,
   onSahkanBendahari,
   onSahkanPengerusi,
   userRole,
@@ -316,6 +317,11 @@ export const TransactionTable = ({
 
                 <div className="flex justify-between items-center pt-2 border-t border-gray-100">
                   <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => onSejarah(tx)}
+                      className="px-3 py-1.5 text-xs font-bold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 cursor-pointer">
+                      Sejarah
+                    </button>
                     {!tx.disahkan_pengerusi && (
                       <>
                         <button
@@ -449,6 +455,11 @@ export const TransactionTable = ({
                       </td>
                       <td className="p-4 text-center">
                         <div className="flex flex-wrap justify-center gap-2">
+                          <button
+                            onClick={() => onSejarah(tx)}
+                            className="px-3 py-1.5 text-xs font-bold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 cursor-pointer">
+                            Sejarah
+                          </button>
                           {!tx.disahkan_pengerusi && (
                             <>
                               <button

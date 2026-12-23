@@ -3,6 +3,7 @@ import { useBukuTunai } from "../../hooks/useBukuTunai";
 import { useTabung } from "../../hooks/useTabung";
 import { TransactionTable } from "./components/TransactionTable";
 import { TransactionForm } from "./components/TransactionForm";
+import { JejakAudit } from "./components/JejakAudit";
 import { Modal } from "../../components/ui/Modal";
 import { Button } from "../../components/ui/Button";
 
@@ -25,6 +26,8 @@ export const BukuTunaiPage = () => {
   const [modalPadamBuka, setModalPadamBuka] = useState(false);
   const [transaksiUntukDipadam, setTransaksiUntukDipadam] = useState(null);
   const [submittingPadam, setSubmittingPadam] = useState(false);
+
+  const [transaksiSejarah, setTransaksiSejarah] = useState(null);
 
   const [userRole, setUserRole] = useState("bendahari");
 
@@ -158,6 +161,7 @@ export const BukuTunaiPage = () => {
           userRole={userRole}
           onEdit={kendaliBukaEdit}
           onDelete={kendaliBukaPadam}
+          onSejarah={setTransaksiSejarah}
           onSahkanBendahari={kendaliSahkanBendahari}
           onSahkanPengerusi={kendaliSahkanPengerusi}
         />
@@ -218,6 +222,13 @@ export const BukuTunaiPage = () => {
             </button>
           </div>
         </div>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(transaksiSejarah)}
+        onClose={() => setTransaksiSejarah(null)}
+        title="Jejak Audit Rekod">
+        <JejakAudit transaksiId={transaksiSejarah?.id} />
       </Modal>
     </div>
   );
