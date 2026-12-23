@@ -7,7 +7,7 @@ export const jejakAuditRepository = {
       .from("jejak_audit")
       .select("id, tindakan, data_lama, data_baru, oleh, pada")
       .eq("transaksi_id", transaksiId)
-      .order("pada", { ascending: false });
+      .order("id", { ascending: false });
     if (error) throw error;
     return data || [];
   },
